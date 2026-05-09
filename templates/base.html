@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}LostLink{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f; --surface: #13131a; --surface2: #1c1c27;
+      --border: #2a2a3d; --accent: #ff5c35; --accent2: #ffb347;
+      --text: #f0f0f5; --muted: #7a7a9a; --success: #22d987;
+      --danger: #ff4757; --font-display: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif; --radius: 12px;
+      --glow: 0 0 40px rgba(255,92,53,0.15);
+    }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-body); min-height: 100vh; line-height: 1.6;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(255,92,53,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 30% at 90% 80%, rgba(255,179,71,0.05) 0%, transparent 50%);
+    }
+
+    /* NAV */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.2rem 2.5rem; border-bottom: 1px solid var(--border);
+      background: rgba(10,10,15,0.85); backdrop-filter: blur(16px);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-logo {
+      font-family: var(--font-display); font-weight: 800; font-size: 1.4rem;
+      letter-spacing: -0.5px; text-decoration: none; color: var(--text);
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .nav-logo span { color: var(--accent); }
+    .nav-center { display: flex; align-items: center; gap: 0.4rem; list-style: none; }
+    .nav-center a {
+      color: var(--muted); text-decoration: none; font-size: 0.9rem;
+      font-weight: 500; padding: 0.45rem 1rem; border-radius: 8px; transition: all 0.2s;
+    }
+    .nav-center a:hover { color: var(--text); background: var(--surface2); }
+    .nav-center a.active { color: var(--accent); background: rgba(255,92,53,0.1); }
+    .nav-right { display: flex; align-items: center; gap: 0.75rem; }
+
+    /* role badge in nav */
+    .nav-role-badge {
+      font-size: 0.72rem; font-weight: 700; padding: 0.25rem 0.7rem;
+      border-radius: 999px; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .nav-role-badge.user     { background: rgba(255,92,53,0.12); color: var(--accent); border: 1px solid rgba(255,92,53,0.25); }
+    .nav-role-badge.security { background: rgba(34,217,135,0.12); color: var(--success); border: 1px solid rgba(34,217,135,0.25); }
+    .nav-role-badge.admin    { background: rgba(255,179,71,0.12); color: var(--accent2); border: 1px solid rgba(255,179,71,0.25); }
+
+    .nav-user { font-size: 0.85rem; color: var(--muted); }
+    .nav-logout {
+      font-size: 0.85rem; color: var(--muted); text-decoration: none;
+      padding: 0.4rem 0.9rem; border: 1px solid var(--border); border-radius: 8px;
+      transition: all 0.2s;
+    }
+    .nav-logout:hover { color: var(--danger); border-color: var(--danger); }
+
+    .btn-nav-cta {
+      background: var(--accent); color: white; font-size: 0.85rem; font-weight: 600;
+      padding: 0.45rem 1rem; border-radius: 8px; text-decoration: none;
+      transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    .btn-nav-cta:hover { background: #e8481e; transform: translateY(-1px); }
+    .btn-nav-cta.green { background: var(--success); color: #0a0a0f; }
+    .btn-nav-cta.green:hover { background: #1bc97a; }
+
+    /* MAIN */
+    main { min-height: calc(100vh - 65px); }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.7rem 1.5rem; border-radius: var(--radius);
+      font-family: var(--font-body); font-size: 0.95rem; font-weight: 500;
+      cursor: pointer; transition: all 0.2s; border: none; text-decoration: none;
+    }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: #e8481e; transform: translateY(-2px); box-shadow: 0 6px 24px rgba(255,92,53,0.4); }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+    .btn-success { background: var(--success); color: #0a0a0f; font-weight: 600; }
+    .btn-success:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(34,217,135,0.35); }
+
+    /* CARDS */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 1.5rem; transition: all 0.25s;
+    }
+    .card:hover { border-color: rgba(255,92,53,0.3); box-shadow: var(--glow); }
+
+    /* FORMS */
+    .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+    .form-group label { font-size: 0.85rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .form-control {
+      background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+      border-radius: var(--radius); padding: 0.75rem 1rem;
+      font-family: var(--font-body); font-size: 0.95rem; transition: all 0.2s; width: 100%;
+    }
+    .form-control:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,92,53,0.1); }
+    .form-control::placeholder { color: var(--muted); }
+    select.form-control { cursor: pointer; }
+    textarea.form-control { resize: vertical; min-height: 100px; }
+
+    /* BADGE */
+    .badge {
+      display: inline-flex; align-items: center; padding: 0.25rem 0.75rem;
+      border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .badge-lost  { background: rgba(255,71,87,0.15); color: var(--danger); border: 1px solid rgba(255,71,87,0.3); }
+    .badge-found { background: rgba(34,217,135,0.15); color: var(--success); border: 1px solid rgba(34,217,135,0.3); }
+    .badge-match { background: rgba(255,179,71,0.15); color: var(--accent2); border: 1px solid rgba(255,179,71,0.3); }
+
+    /* FLASH */
+    .flashes { padding: 1rem 2.5rem 0; }
+    .flash { padding: 0.9rem 1.2rem; border-radius: var(--radius); margin-bottom: 0.5rem; font-size: 0.9rem; border-left: 3px solid; }
+    .flash.success { background: rgba(34,217,135,0.1); border-color: var(--success); color: var(--success); }
+    .flash.error   { background: rgba(255,71,87,0.1); border-color: var(--danger); color: var(--danger); }
+    .flash.info    { background: rgba(255,92,53,0.1); border-color: var(--accent); color: var(--accent); }
+
+    /* CONTAINER */
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 2.5rem; }
+    .content-area { padding: 2rem 2.5rem; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+
+    .divider { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+
+    @keyframes fadeUp { from { opacity:0; transform: translateY(18px); } to { opacity:1; transform: translateY(0); } }
+    .fade-up { animation: fadeUp 0.45s ease both; }
+    .fade-up:nth-child(2) { animation-delay: 0.08s; }
+    .fade-up:nth-child(3) { animation-delay: 0.16s; }
+    .fade-up:nth-child(4) { animation-delay: 0.24s; }
+
+    @media (max-width: 768px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      nav { padding: 1rem 1.2rem; }
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('index') }}" class="nav-logo">Lost<span>Link</span></a>
+
+    {% if session.user %}
+    <ul class="nav-center">
+      <li><a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}class="active"{% endif %}>Home</a></li>
+      <li><a href="{{ url_for('items') }}" {% if request.endpoint == 'items' %}class="active"{% endif %}>Browse</a></li>
+      <li><a href="{{ url_for('matches') }}" {% if request.endpoint == 'matches' %}class="active"{% endif %}>Matches</a></li>
+      {# All logged-in users can report lost #}
+      <li><a href="{{ url_for('report_lost') }}" {% if request.endpoint == 'report_lost' %}class="active"{% endif %}>Report Lost</a></li>
+      {# Only security/admin can report found #}
+      {% if session.user.role in ['admin', 'security'] %}
+      <li><a href="{{ url_for('report_found') }}" {% if request.endpoint == 'report_found' %}class="active"{% endif %}>Log Found Item</a></li>
+      {% endif %}
+    </ul>
+
+    <div class="nav-right">
+      <span class="nav-role-badge {{ session.user.role }}">
+        {% if session.user.role == 'admin' %}⚙ Admin
+        {% elif session.user.role == 'security' %}🛡 Security
+        {% else %}🙋 User{% endif %}
+      </span>
+      <span class="nav-user">{{ session.user.username }}</span>
+      <a href="{{ url_for('logout') }}" class="nav-logout">Log out</a>
+    </div>
+    {% else %}
+    <div class="nav-right">
+      <a href="{{ url_for('choose_role') }}" class="btn-nav-cta">Sign In →</a>
+    </div>
+    {% endif %}
+  </nav>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

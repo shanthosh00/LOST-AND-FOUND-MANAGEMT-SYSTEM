@@ -1,0 +1,91 @@
+body{
+font-family: Arial, sans-serif;
+margin:0;
+background:#eef2f7;
+}
+
+/* NAVBAR */
+
+.navbar{
+background:#2c3e50;
+padding:15px;
+}
+
+.navbar a{
+color:white;
+margin-right:20px;
+text-decoration:none;
+font-weight:bold;
+}
+
+.navbar a:hover
+
+/* FORM CARD */
+
+.form-container{
+width:420px;
+margin:50px auto;
+background:white;
+padding:30px;
+border-radius:10px;
+box-shadow:0 6px 18px rgba(0,0,0,0.15);
+}
+
+.form-container h2{
+text-align:center;
+margin-bottom:25px;
+color:#2c3e50;
+}
+
+/* INPUTS */
+
+.form-group{
+display:flex;
+flex-direction:column;
+margin-bottom:18px;
+}
+
+.form-group label{
+font-weight:bold;
+margin-bottom:6px;
+color:#34495e;
+}
+
+.form-group input,
+.form-group textarea{
+padding:10px;
+border:1px solid #ccc;
+border-radius:6px;
+font-size:14px;
+}
+
+.form-group textarea{
+resize:none;
+height:90px;
+}
+
+/* BUTTON */
+
+.submit-btn{
+width:100%;
+padding:12px;
+background:#3498db;
+color:white;
+border:none;
+border-radius:6px;
+font-size:16px;
+cursor:pointer;
+transition:0.2s;
+}
+
+.submit-btn:hover
+
+/* FOOTER */
+
+.footer{
+text-align:center;
+padding:20px;
+margin-top:40px;
+background:#2c3e50;
+color:white;
+}

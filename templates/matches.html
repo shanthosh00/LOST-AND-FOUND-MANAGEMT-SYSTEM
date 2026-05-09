@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+{% block title %}Matches — LostLink{% endblock %}
+
+{% block head %}
+<style>
+  .matches-page { padding: 2.5rem; max-width: 1050px; margin: 0 auto; }
+
+  .page-top {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;
+  }
+  .page-top h1 { font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; }
+  .page-top p  { color: var(--muted); margin-top: 0.3rem; font-size: 0.95rem; }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: 0.4rem; margin-bottom: 2rem;
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 4px; border-radius: 12px; width: fit-content;
+  }
+  .tab-btn {
+    padding: 0.5rem 1.2rem; border-radius: 9px; border: none;
+    background: transparent; color: var(--muted);
+    font-family: var(--font-body); font-size: 0.88rem;
+    font-weight: 500; cursor: pointer; transition: all 0.2s;
+  }
+  .tab-btn.active { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+  /* MATCH CARD */
+  .match-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 1.6rem;
+    margin-bottom: 1.2rem;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .match-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 4px; height: 100%;
+    background: var(--accent2);
+    border-radius: 4px 0 0 4px;
+  }
+  .match-card.ai-powered::before { background: linear-gradient(180deg, #a78bfa, var(--accent2)); }
+  .match-card:hover {
+    border-color: rgba(255,179,71,0.3);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3), 0 0 30px rgba(255,179,71,0.08);
+  }
+
+  /* MATCH HEADER */
+  .match-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.2rem; flex-wrap: wrap; gap: 0.6rem;
+  }
+  .match-badges { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+
+  .match-score {
+    display: flex; align-items: center; gap: 0.5rem;
+    background: rgba(255,179,71,0.1); border: 1px solid rgba(255,179,71,0.25);
+    color: var(--accent2); padding: 0.35rem 0.9rem;
+    border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+  }
+  .score-bar {
+    width: 80px; height: 6px;
+    background: var(--surface2); border-radius: 3px; overflow: hidden;
+    display: inline-block; vertical-align: middle; margin-left: 4px;
+  }
+  .score-fill {
+    height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+  }
+
+  .ai-badge {
+    background: rgba(167,139,250,0.12);
+    border: 1px solid rgba(167,139,250,0.3);
+    color: #a78bfa;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 0.3rem;
+  }
+
+  /* MATCH BODY */
+  .match-body {
+    display: grid;
+    grid-template-columns: 1fr 44px 1fr;
+    gap: 1rem; align-items: center;
+    margin-bottom: 1rem;
+  }
+  .match-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 0.8rem;
+    align-items: start;
+  }
+  .match-item-thumb {
+    width: 64px; height: 64px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem; flex-shrink: 0;
+  }
+  .match-item-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .match-item-label {
+    font-size: 0.7rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.3rem;
+  }
+  .match-item-label.lost  { color: var(--danger); }
+  .match-item-label.found { color: var(--success); }
+  .match-item-name  { font-family: var(--font-display); font-size: 0.95rem; font-weight: 700; margin-bottom: 0.3rem; }
+  .match-item-detail { font-size: 0.78rem; color: var(--muted); line-height: 1.6; }
+
+  .match-arrow {
+    width: 44px; height: 44px;
+    background: rgba(255,179,71,0.1); border: 1px solid rgba(255,179,71,0.25);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; flex-shrink: 0; color: var(--accent2); justify-self: center;
+  }
+
+  /* REASONS ROW */
+  .match-reasons {
+    display: flex; flex-wrap: wrap; gap: 0.4rem;
+    padding: 0.75rem 0; border-top: 1px solid var(--border);
+    margin-bottom: 0.75rem;
+  }
+  .reason-tag {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); font-size: 0.72rem;
+    padding: 0.2rem 0.6rem; border-radius: 6px;
+  }
+  .reason-tag.ai {
+    background: rgba(167,139,250,0.08);
+    border-color: rgba(167,139,250,0.25);
+    color: #a78bfa;
+  }
+
+  /* FOOTER */
+  .match-footer {
+    display: flex; align-items: center; justify-content: flex-end;
+    gap: 0.6rem; flex-wrap: wrap;
+  }
+
+  /* EMPTY */
+  .empty-matches { text-align: center; padding: 5rem 2rem; }
+  .empty-matches .icon { font-size: 4rem; margin-bottom: 1rem; }
+  .empty-matches h3 { font-family: var(--font-display); font-size: 1.4rem; margin-bottom: 0.5rem; }
+  .empty-matches p  { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+  @media (max-width: 700px) {
+    .match-body { grid-template-columns: 1fr; }
+    .match-arrow { transform: rotate(90deg); margin: 0 auto; }
+    .match-item  { grid-template-columns: 1fr; }
+    .matches-page { padding: 1.2rem; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="matches-page">
+  <div class="page-top">
+    <div>
+      <h1>🔗 Matches</h1>
+      <p>AI-powered connections between lost and found reports</p>
+    </div>
+    <div style="display:flex;gap:0.8rem;">
+      <a href="{{ url_for('report_lost') }}"  class="btn btn-secondary">+ Report Lost</a>
+      <a href="{{ url_for('report_found') }}" class="btn btn-primary">+ Report Found</a>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('all', this)">All Matches</button>
+    <button class="tab-btn" onclick="switchTab('pending', this)">Pending</button>
+    <button class="tab-btn" onclick="switchTab('confirmed', this)">Confirmed</button>
+  </div>
+
+  <div id="matchesList">
+    {% if matches %}
+      {% for match in matches %}
+      <div class="match-card fade-up {% if match.ai_powered %}ai-powered{% endif %}"
+           data-status="{{ match.status or 'pending' }}">
+
+        <!-- Header -->
+        <div class="match-header">
+          <div class="match-badges">
+            <span class="badge badge-match">🔗 Potential Match</span>
+            {% if match.ai_powered %}
+              <span class="ai-badge">✨ AI Image Match</span>
+            {% endif %}
+          </div>
+          <span class="match-score">
+            ⚡ {{ match.score }}%
+            <span class="score-bar">
+              <span class="score-fill" style="width:{{ match.score }}%"></span>
+            </span>
+          </span>
+        </div>
+
+        <!-- Items -->
+        <div class="match-body">
+          <!-- Lost -->
+          <div class="match-item">
+            <div class="match-item-thumb">
+              {% if match.lost_image %}
+                <img src="{{ url_for('static', filename='uploads/' + match.lost_image) }}"
+                     alt="{{ match.lost_name }}">
+              {% else %}📦{% endif %}
+            </div>
+            <div>
+              <div class="match-item-label lost">❌ Lost</div>
+              <div class="match-item-name">{{ match.lost_name }}</div>
+              <div class="match-item-detail">
+                📍 {{ match.lost_location or '—' }}<br>
+                📅 {{ match.lost_date or '—' }}<br>
+                {% if match.lost_category %}🏷 {{ match.lost_category }}{% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div class="match-arrow">⇄</div>
+
+          <!-- Found -->
+          <div class="match-item">
+            <div class="match-item-thumb">
+              {% if match.found_image %}
+                <img src="{{ url_for('static', filename='uploads/' + match.found_image) }}"
+                     alt="{{ match.found_name }}">
+              {% else %}📦{% endif %}
+            </div>
+            <div>
+              <div class="match-item-label found">✅ Found</div>
+              <div class="match-item-name">{{ match.found_name }}</div>
+              <div class="match-item-detail">
+                📍 {{ match.found_location or '—' }}<br>
+                📅 {{ match.found_date or '—' }}<br>
+                {% if match.found_category %}🏷 {{ match.found_category }}{% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Why they matched -->
+        {% if match.reasons %}
+        <div class="match-reasons">
+          <span style="font-size:0.72rem;color:var(--muted);margin-right:0.3rem;">Why matched:</span>
+          {% for reason in match.reasons %}
+            <span class="reason-tag {% if reason.startswith('AI:') %}ai{% endif %}">
+              {{ reason }}
+            </span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Actions -->
+        <div class="match-footer">
+          <button class="btn btn-ghost"
+                  style="font-size:0.85rem;padding:0.45rem 1rem;"
+                  onclick="this.closest('.match-card').querySelector('.match-reasons').scrollIntoView({behavior:'smooth'})">
+            Details
+          </button>
+          <button class="btn btn-success"
+                  style="font-size:0.85rem;padding:0.45rem 1rem;"
+                  onclick="confirmMatch(this)">
+            Confirm Match ✓
+          </button>
+        </div>
+
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-matches">
+        <div class="icon">🔍</div>
+        <h3>No Matches Yet</h3>
+        <p>Upload photos when reporting items — AI will find visual matches automatically.</p>
+        <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+          <a href="{{ url_for('report_lost') }}"  class="btn btn-primary">Report Lost Item</a>
+          <a href="{{ url_for('report_found') }}" class="btn btn-secondary">Report Found Item</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  function switchTab(status, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.match-card').forEach(card => {
+      card.style.display = (status === 'all' || card.dataset.status === status) ? '' : 'none';
+    });
+  }
+
+  function confirmMatch(btn) {
+    const card = btn.closest('.match-card');
+    card.dataset.status = 'confirmed';
+    card.style.opacity  = '0.6';
+    btn.textContent     = '✓ Confirmed';
+    btn.disabled        = true;
+    btn.style.background = 'var(--success)';
+  }
+</script>
+{% endblock %}

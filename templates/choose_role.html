@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LostLink — Welcome</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f; --surface: #13131a; --surface2: #1c1c27;
+      --border: #2a2a3d; --accent: #ff5c35; --accent2: #ffb347;
+      --text: #f0f0f5; --muted: #7a7a9a; --success: #22d987;
+      --font-display: 'Syne', sans-serif; --font-body: 'DM Sans', sans-serif;
+    }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-body); min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 2rem;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(255,92,53,0.1) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 30% at 90% 80%, rgba(255,179,71,0.06) 0%, transparent 50%);
+    }
+
+    .logo {
+      font-family: var(--font-display); font-size: 1.8rem; font-weight: 800;
+      letter-spacing: -0.5px; margin-bottom: 0.5rem;
+    }
+    .logo span { color: var(--accent); }
+
+    .tagline { color: var(--muted); font-size: 0.95rem; margin-bottom: 3rem; text-align: center; }
+
+    .choose-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 24px; padding: 2.5rem 2rem; width: 100%; max-width: 560px;
+      animation: fadeUp 0.45s ease both;
+    }
+
+    .choose-box h2 {
+      font-family: var(--font-display); font-size: 1.5rem; font-weight: 800;
+      margin-bottom: 0.4rem; text-align: center;
+    }
+    .choose-box p { color: var(--muted); font-size: 0.9rem; text-align: center; margin-bottom: 2rem; }
+
+    .role-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+    .role-card {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 2rem 1.5rem; border-radius: 16px; border: 2px solid var(--border);
+      background: var(--surface2); text-decoration: none; color: var(--text);
+      transition: all 0.22s; cursor: pointer; gap: 0.8rem;
+    }
+    .role-card:hover { transform: translateY(-4px); }
+
+    .role-card.user-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 8px 32px rgba(255,92,53,0.2);
+    }
+    .role-card.security-card:hover {
+      border-color: var(--success);
+      box-shadow: 0 8px 32px rgba(34,217,135,0.2);
+    }
+
+    .role-icon {
+      width: 64px; height: 64px; border-radius: 18px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.8rem;
+    }
+    .role-icon.orange { background: rgba(255,92,53,0.12); border: 1px solid rgba(255,92,53,0.3); }
+    .role-icon.green  { background: rgba(34,217,135,0.12); border: 1px solid rgba(34,217,135,0.3); }
+
+    .role-title {
+      font-family: var(--font-display); font-size: 1.1rem; font-weight: 700;
+    }
+    .role-desc { font-size: 0.8rem; color: var(--muted); text-align: center; line-height: 1.5; }
+
+    .role-badge {
+      font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.65rem;
+      border-radius: 999px; text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .badge-user     { background: rgba(255,92,53,0.12); color: var(--accent); }
+    .badge-security { background: rgba(34,217,135,0.12); color: var(--success); }
+
+    .divider { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; color: var(--muted); font-size: 0.8rem; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    @keyframes fadeUp { from { opacity:0; transform: translateY(18px); } to { opacity:1; transform: translateY(0); } }
+
+    @media (max-width: 480px) {
+      .role-cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="logo">Lost<span>Link</span></div>
+  <p class="tagline">Smart lost &amp; found — reuniting people with their belongings</p>
+
+  <div class="choose-box">
+    <h2>Welcome 👋</h2>
+    <p>Choose how you're accessing LostLink today</p>
+
+    <div class="role-cards">
+      <!-- USER -->
+      <a href="{{ url_for('login', role='user') }}" class="role-card user-card">
+        <div class="role-icon orange">🙋</div>
+        <div class="role-title">I'm a User</div>
+        <div class="role-desc">Lost something? Report it here and track its status.</div>
+        <span class="role-badge badge-user">Report Lost</span>
+      </a>
+
+      <!-- SECURITY -->
+      <a href="{{ url_for('login', role='security') }}" class="role-card security-card">
+        <div class="role-icon green">🛡️</div>
+        <div class="role-title">Security Staff</div>
+        <div class="role-desc">Log found items handed in and manage matches.</div>
+        <span class="role-badge badge-security">Admin / Security</span>
+      </a>
+    </div>
+  </div>
+</body>
+</html>

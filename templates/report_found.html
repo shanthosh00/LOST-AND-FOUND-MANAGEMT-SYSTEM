@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Log Found Item — LostLink{% endblock %}
+
+{% block head %}
+<style>
+  .report-layout {
+    display: grid; grid-template-columns: 1fr 360px;
+    gap: 2rem; padding: 2.5rem;
+    max-width: 1100px; margin: 0 auto;
+  }
+  .report-form-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 2.5rem;
+  }
+  .report-form-card h2 {
+    font-family: var(--font-display); font-size: 1.8rem;
+    font-weight: 800; margin-bottom: 0.4rem;
+    display: flex; align-items: center; gap: 0.7rem;
+  }
+  .report-form-card .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  .form-full  { grid-column: 1 / -1; }
+
+  /* Security-only notice banner */
+  .security-notice {
+    display: flex; align-items: center; gap: 0.75rem;
+    background: rgba(34,217,135,0.07); border: 1px solid rgba(34,217,135,0.2);
+    border-radius: 10px; padding: 0.75rem 1rem;
+    font-size: 0.85rem; color: var(--success); margin-bottom: 1.5rem;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: 14px;
+    padding: 2rem; text-align: center; cursor: pointer;
+    transition: all 0.2s; background: var(--surface2); position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--success); background: rgba(34,217,135,0.04);
+  }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon { font-size: 2.2rem; margin-bottom: 0.6rem; }
+  .upload-zone p { color: var(--muted); font-size: 0.85rem; margin: 0.2rem 0; }
+  .upload-zone strong { color: var(--success); }
+  .upload-img-match-note {
+    display: flex; align-items: center; gap: 0.5rem; justify-content: center;
+    background: rgba(99,60,255,0.08); border: 1px solid rgba(99,60,255,0.2);
+    border-radius: 8px; padding: 0.5rem 0.8rem; margin-top: 0.8rem;
+    font-size: 0.78rem; color: #a78bfa; font-weight: 600;
+  }
+  #imagePreview { margin-top: 1rem; display: none; }
+  #imagePreview img { max-height: 160px; border-radius: 10px; object-fit: cover; max-width: 100%; }
+  .analysis-badge {
+    display: none; align-items: center; gap: 0.5rem;
+    background: rgba(99,60,255,0.1); border: 1px solid rgba(99,60,255,0.2);
+    color: #a78bfa; font-size: 0.8rem; font-weight: 600;
+    padding: 0.4rem 0.9rem; border-radius: 8px; margin-top: 0.7rem;
+  }
+  .analysis-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #a78bfa;
+    animation: blink 1s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:0.3;} 50%{opacity:1;} }
+
+  .report-sidebar { display: flex; flex-direction: column; gap: 1.2rem; }
+  .img-match-card {
+    background: linear-gradient(135deg, rgba(99,60,255,0.06), rgba(167,139,250,0.04));
+    border: 1px solid rgba(99,60,255,0.2); border-radius: 16px; padding: 1.5rem;
+  }
+  .img-match-card h3 { font-family: var(--font-display); font-size: 0.95rem; font-weight: 700; color: #a78bfa; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+  .img-signal { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.7rem; font-size: 0.82rem; color: var(--muted); }
+  .img-signal-icon { font-size: 1rem; width: 1.2rem; text-align: center; }
+  .img-signal-pts { margin-left: auto; font-weight: 700; color: #a78bfa; font-size: 0.78rem; }
+  .img-match-tip { background: rgba(99,60,255,0.06); border-radius: 8px; padding: 0.6rem 0.8rem; font-size: 0.78rem; color: #a78bfa; margin-top: 0.5rem; line-height: 1.5; }
+
+  .tip-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+  .tip-card h3 { font-family: var(--font-display); font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem; color: var(--success); display: flex; align-items: center; gap: 0.5rem; }
+  .tip-item { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.85rem; font-size: 0.85rem; color: var(--muted); }
+  .tip-item:last-child { margin-bottom: 0; }
+  .tip-dot { color: var(--success); font-size: 1.1rem; margin-top: 1px; flex-shrink: 0; }
+
+  .form-actions { display: flex; gap: 1rem; margin-top: 1.5rem; }
+
+  @media (max-width: 900px) {
+    .report-layout { grid-template-columns: 1fr; padding: 1.5rem; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="padding:2rem 2.5rem 0;max-width:1100px;margin:0 auto;">
+  <a href="{{ url_for('items') }}" style="color:var(--muted);text-decoration:none;font-size:0.9rem;">← Back to Browse</a>
+</div>
+
+<div class="report-layout">
+  <div class="report-form-card fade-up">
+    <h2>✅ Log a Found Item</h2>
+    <p class="subtitle">Log an item that has been handed in to security. Upload a photo to enable automatic visual matching.</p>
+
+    <div class="security-notice">
+      🛡️ <strong>Security Staff Only</strong> — This form is for logging items physically handed in at the security desk.
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" action="{{ url_for('report_found') }}">
+      <div class="form-grid">
+        <div class="form-group form-full">
+          <label>Item Name *</label>
+          <input type="text" name="name" class="form-control" placeholder="e.g. Black leather wallet" required>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select name="category" class="form-control">
+            <option value="">Select category</option>
+            <option>Electronics</option><option>Bag</option><option>Wallet</option>
+            <option>Keys</option><option>Clothing</option><option>Jewelry</option>
+            <option>Documents</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Primary Color</label>
+          <input type="text" name="color" class="form-control" placeholder="e.g. Black, Brown">
+        </div>
+        <div class="form-group">
+          <label>Date Found *</label>
+          <input type="date" name="date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label>Location Found *</label>
+          <input type="text" name="location" class="form-control" placeholder="e.g. Main entrance, Building A lobby" required>
+        </div>
+        <div class="form-group form-full">
+          <label>Description</label>
+          <textarea name="description" class="form-control" placeholder="Brand, size, unique markings, contents visible…"></textarea>
+        </div>
+
+        <div class="form-group form-full">
+          <label style="display:flex;align-items:center;gap:0.5rem;">
+            Upload Photo
+            <span style="background:rgba(99,60,255,0.1);border:1px solid rgba(99,60,255,0.2);color:#a78bfa;font-size:0.7rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:999px;">
+              📷 Enables Image Matching
+            </span>
+          </label>
+          <div class="upload-zone" id="uploadZone">
+            <input type="file" name="image" accept="image/*" id="imageInput">
+            <div class="upload-icon">📸</div>
+            <p><strong>Click to upload</strong> or drag &amp; drop</p>
+            <p>PNG, JPG, JPEG up to 5MB</p>
+            <div class="upload-img-match-note">
+              ✨ We'll analyse colors, patterns &amp; brightness to find visual matches
+            </div>
+            <div id="imagePreview"><img id="previewImg" src="" alt="Preview"></div>
+            <div class="analysis-badge" id="analysisBadge">
+              <div class="analysis-dot"></div>
+              Image ready — will be analysed on submit
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-success" style="flex:1;justify-content:center;padding:0.85rem;">
+          ✅ Log Found Item
+        </button>
+        <a href="{{ url_for('items') }}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="report-sidebar">
+    <div class="img-match-card fade-up">
+      <h3>📷 How Image Matching Helps</h3>
+      <div class="img-signal"><span class="img-signal-icon">🎨</span><span>Color distribution scan</span><span class="img-signal-pts">+20%</span></div>
+      <div class="img-signal"><span class="img-signal-icon">🎭</span><span>Dominant color detection</span><span class="img-signal-pts">+12%</span></div>
+      <div class="img-signal"><span class="img-signal-icon">🌗</span><span>Brightness level match</span><span class="img-signal-pts">+5%</span></div>
+      <div class="img-signal"><span class="img-signal-icon">🖼</span><span>Shape &amp; orientation</span><span class="img-signal-pts">+3%</span></div>
+      <div class="img-match-tip">
+        💡 A photo can add up to <strong>+40%</strong> to the match score — the single biggest boost.
+      </div>
+    </div>
+    <div class="tip-card fade-up">
+      <h3>💡 Tips for Security Staff</h3>
+      <div class="tip-item"><span class="tip-dot">•</span><span>Take a clear photo of the item on a plain background for best results.</span></div>
+      <div class="tip-item"><span class="tip-dot">•</span><span>Record the exact location where the item was handed in or found.</span></div>
+      <div class="tip-item"><span class="tip-dot">•</span><span>Note any distinguishing features — scratches, stickers, initials.</span></div>
+      <div class="tip-item"><span class="tip-dot">•</span><span>Check the Matches tab after logging — a match may already exist.</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const input = document.getElementById('imageInput');
+  input.addEventListener('change', function() { previewImage(this); });
+
+  function previewImage(inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      document.getElementById('previewImg').src = e.target.result;
+      document.getElementById('imagePreview').style.display = 'block';
+      document.getElementById('analysisBadge').style.display = 'flex';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('dragover', function(e) { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', function() { zone.classList.remove('dragover'); });
+  zone.addEventListener('drop', function(e) {
+    e.preventDefault(); zone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      previewImage(input);
+    }
+  });
+</script>
+{% endblock %}

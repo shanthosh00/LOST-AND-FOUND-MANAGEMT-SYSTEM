@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{% if role == 'security' %}Security Login{% else %}User Login{% endif %} — LostLink{% endblock %}
+
+{% block head %}
+<style>
+  .login-page {
+    min-height: calc(100vh - 65px);
+    display: grid; grid-template-columns: 1fr 1fr;
+  }
+  .login-left {
+    background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 4rem; position: relative; overflow: hidden;
+  }
+  .login-left::before {
+    content: ''; position: absolute; width: 400px; height: 400px;
+    border-radius: 50%; bottom: -100px; left: -100px;
+    background: radial-gradient(circle,
+      {% if role == 'security' %}rgba(34,217,135,0.12){% else %}rgba(255,92,53,0.15){% endif %},
+      transparent 70%);
+  }
+  .login-left-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; padding: 0.4rem 0.9rem;
+    border-radius: 999px; margin-bottom: 2rem; width: fit-content;
+    {% if role == 'security' %}
+    background: rgba(34,217,135,0.1); border: 1px solid rgba(34,217,135,0.25); color: var(--success);
+    {% else %}
+    background: rgba(255,92,53,0.1); border: 1px solid rgba(255,92,53,0.25); color: var(--accent);
+    {% endif %}
+  }
+  .login-left h1 {
+    font-family: var(--font-display); font-size: 3rem; font-weight: 800;
+    line-height: 1.1; letter-spacing: -1.5px; margin-bottom: 1.2rem;
+  }
+  .login-left h1 em { font-style: normal; color: {% if role == 'security' %}var(--success){% else %}var(--accent){% endif %}; }
+  .login-left p { color: var(--muted); font-size: 1rem; line-height: 1.7; max-width: 380px; }
+  .login-features { margin-top: 2.5rem; display: flex; flex-direction: column; gap: 1rem; }
+  .login-feature { display: flex; align-items: center; gap: 1rem; font-size: 0.9rem; color: var(--muted); }
+  .login-feature-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;
+    {% if role == 'security' %}
+    background: rgba(34,217,135,0.1);
+    {% else %}
+    background: rgba(255,92,53,0.1);
+    {% endif %}
+  }
+  .login-right { display: flex; align-items: center; justify-content: center; padding: 4rem; }
+  .login-form-box { width: 100%; max-width: 420px; }
+  .login-form-box h2 { font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; margin-bottom: 0.4rem; }
+  .login-form-box .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 2.5rem; }
+  .form-stack { display: flex; flex-direction: column; gap: 1.2rem; }
+  .btn-full { width: 100%; justify-content: center; padding: 0.85rem; font-size: 1rem; }
+  .back-link { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.85rem; text-decoration: none; margin-bottom: 2rem; }
+  .back-link:hover { color: var(--text); }
+
+  .demo-creds {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 0.8rem 1rem;
+    font-size: 0.8rem; color: var(--muted); margin-top: 1.2rem;
+  }
+  .demo-creds strong { color: var(--text); }
+
+  @media (max-width: 768px) {
+    .login-page { grid-template-columns: 1fr; }
+    .login-left { display: none; }
+    .login-right { padding: 2rem 1.5rem; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-page">
+  <!-- LEFT PANEL -->
+  <div class="login-left">
+    {% if role == 'security' %}
+      <div class="login-left-badge">🛡 Security Portal</div>
+      <h1>Security &amp;<br><em>Admin Login</em></h1>
+      <p>Log in to manage found items, review matches, and help reunite people with their belongings.</p>
+      <div class="login-features">
+        <div class="login-feature"><div class="login-feature-icon">📦</div><span>Log items handed in by the public</span></div>
+        <div class="login-feature"><div class="login-feature-icon">🔗</div><span>Review AI-powered match suggestions</span></div>
+        <div class="login-feature"><div class="login-feature-icon">🗂</div><span>Manage and close resolved cases</span></div>
+      </div>
+    {% else %}
+      <div class="login-left-badge">🙋 User Portal</div>
+      <h1>Report<br>a <em>Lost Item</em></h1>
+      <p>Sign in to report lost items and get notified when a match is found by our security team.</p>
+      <div class="login-features">
+        <div class="login-feature"><div class="login-feature-icon">📝</div><span>Submit a detailed lost item report</span></div>
+        <div class="login-feature"><div class="login-feature-icon">📷</div><span>Upload a photo to boost matching accuracy</span></div>
+        <div class="login-feature"><div class="login-feature-icon">🔔</div><span>Track your report and view potential matches</span></div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="login-right">
+    <div class="login-form-box fade-up">
+      <a href="{{ url_for('choose_role') }}" class="back-link">← Back to role selection</a>
+      <h2>{% if role == 'security' %}Security Sign In{% else %}User Sign In{% endif %}</h2>
+      <p class="subtitle">Enter your credentials to continue</p>
+
+      <form method="POST" action="{{ url_for('login', role=role) }}">
+        <div class="form-stack">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" class="form-control"
+                   placeholder="Enter your username" required autocomplete="username">
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" class="form-control"
+                   placeholder="Enter your password" required autocomplete="current-password">
+          </div>
+          <button type="submit"
+                  class="btn {% if role == 'security' %}btn-success{% else %}btn-primary{% endif %} btn-full">
+            Sign In →
+          </button>
+        </div>
+      </form>
+
+      <!-- Demo credentials hint -->
+      <div class="demo-creds">
+        {% if role == 'security' %}
+          🛡 Demo — <strong>security</strong> / <strong>security123</strong> &nbsp;·&nbsp;
+          ⚙ Admin — <strong>admin</strong> / <strong>admin123</strong>
+        {% else %}
+          👤 Demo — <strong>user1</strong> / <strong>user123</strong>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

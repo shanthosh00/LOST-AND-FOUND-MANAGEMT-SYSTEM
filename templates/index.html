@@ -1,0 +1,424 @@
+{% extends "base.html" %}
+{% block title %}LostLink — Find What's Missing{% endblock %}
+
+{% block head %}
+<style>
+  .hero {
+    padding: 5rem 2.5rem 4rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 60% at 50% 0%, rgba(255,92,53,0.13) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: rgba(255,92,53,0.1); border: 1px solid rgba(255,92,53,0.25);
+    color: var(--accent); font-size: 0.8rem; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 0.4rem 1rem; border-radius: 999px;
+    margin-bottom: 1.5rem; animation: fadeUp 0.4s ease both;
+  }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2.8rem, 7vw, 5rem);
+    font-weight: 800; line-height: 1.05;
+    letter-spacing: -2px; margin-bottom: 1.2rem;
+    animation: fadeUp 0.45s 0.1s ease both;
+  }
+  .hero h1 .highlight { color: var(--accent); }
+  .hero p {
+    font-size: 1.1rem; color: var(--muted);
+    max-width: 520px; margin: 0 auto 2rem;
+    animation: fadeUp 0.45s 0.2s ease both;
+  }
+  .hero-actions {
+    display: flex; gap: 1rem; justify-content: center;
+    flex-wrap: wrap; animation: fadeUp 0.45s 0.3s ease both;
+    margin-bottom: 3rem;
+  }
+  .hero-actions .btn { font-size: 1rem; padding: 0.85rem 2rem; }
+
+  /* AI FEATURE BANNER */
+  .ai-banner {
+    display: flex; align-items: center; justify-content: center;
+    gap: 2.5rem; flex-wrap: wrap;
+    background: linear-gradient(135deg, rgba(99,60,255,0.08), rgba(255,92,53,0.08));
+    border: 1px solid rgba(99,60,255,0.2);
+    border-radius: 20px;
+    padding: 1.5rem 2.5rem;
+    max-width: 780px; margin: 0 auto;
+    animation: fadeUp 0.45s 0.4s ease both;
+  }
+  .ai-banner-title {
+    display: flex; align-items: center; gap: 0.6rem;
+    font-family: var(--font-display); font-size: 1rem; font-weight: 700;
+    color: #a78bfa;
+  }
+  .ai-pill {
+    display: flex; align-items: center; gap: 0.4rem;
+    background: rgba(99,60,255,0.08); border: 1px solid rgba(99,60,255,0.2);
+    color: #a78bfa; font-size: 0.8rem; font-weight: 600;
+    padding: 0.3rem 0.8rem; border-radius: 999px;
+  }
+  .ai-feature-list {
+    display: flex; gap: 1.5rem; flex-wrap: wrap;
+  }
+  .ai-feature-item {
+    display: flex; align-items: center; gap: 0.4rem;
+    font-size: 0.82rem; color: var(--muted);
+  }
+  .ai-feature-item span { color: #a78bfa; font-size: 1rem; }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: flex; justify-content: center; gap: 3rem;
+    padding: 2rem 2.5rem;
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    background: var(--surface); flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: var(--font-display); font-size: 2.2rem;
+    font-weight: 800; color: var(--accent); line-height: 1;
+  }
+  .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
+
+  /* SECTION */
+  .section { padding: 3.5rem 2.5rem; }
+  .section-title {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem;
+  }
+  .section-title h2 { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; }
+  .section-title a { font-size: 0.85rem; color: var(--accent); text-decoration: none; }
+
+  /* ITEM CARD */
+  .item-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+    transition: all 0.25s; text-decoration: none; display: block; color: var(--text);
+  }
+  .item-card:hover { border-color: rgba(255,92,53,0.35); transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.4), var(--glow); }
+  .item-card-img {
+    width: 100%; height: 180px; object-fit: cover;
+    background: var(--surface2); display: flex;
+    align-items: center; justify-content: center; font-size: 3rem;
+    position: relative;
+  }
+  .img-match-badge {
+    position: absolute; bottom: 8px; right: 8px;
+    background: rgba(99,60,255,0.85); color: white;
+    font-size: 0.65rem; font-weight: 700; padding: 0.2rem 0.5rem;
+    border-radius: 6px; display: flex; align-items: center; gap: 0.3rem;
+  }
+  .item-card-body { padding: 1.25rem; }
+  .item-card-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+  .item-card-title { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; margin-bottom: 0.4rem; }
+  .item-card-desc { font-size: 0.85rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .item-card-footer { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--muted); }
+
+  /* HOW IT WORKS */
+  .how-section {
+    padding: 4rem 2.5rem;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .how-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 2.5rem; }
+  .how-card { text-align: center; padding: 2rem; }
+  .how-icon {
+    width: 64px; height: 64px;
+    border-radius: 18px; display: flex;
+    align-items: center; justify-content: center;
+    font-size: 1.8rem; margin: 0 auto 1.2rem;
+  }
+  .how-icon.orange { background: rgba(255,92,53,0.1); border: 1px solid rgba(255,92,53,0.25); }
+  .how-icon.purple { background: rgba(99,60,255,0.1); border: 1px solid rgba(99,60,255,0.25); }
+  .how-icon.green  { background: rgba(34,197,94,0.1);  border: 1px solid rgba(34,197,94,0.25); }
+  .how-card h3 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .how-card p { font-size: 0.9rem; color: var(--muted); }
+  .how-card .tag {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    background: rgba(99,60,255,0.08); border: 1px solid rgba(99,60,255,0.2);
+    color: #a78bfa; font-size: 0.72rem; font-weight: 600;
+    padding: 0.2rem 0.6rem; border-radius: 999px; margin-top: 0.8rem;
+  }
+
+  /* IMAGE MATCHING EXPLAINER */
+  .img-match-section {
+    padding: 4rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .img-match-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 3rem; align-items: center; max-width: 900px; margin: 2.5rem auto 0;
+  }
+  .img-match-visual {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 2rem;
+    display: flex; flex-direction: column; gap: 1rem;
+  }
+  .img-pair {
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .img-thumb {
+    width: 80px; height: 80px; border-radius: 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; flex-shrink: 0; overflow: hidden;
+  }
+  .img-scan-line {
+    flex: 1; height: 2px;
+    background: linear-gradient(90deg, #a78bfa, var(--accent));
+    border-radius: 2px; position: relative;
+    animation: scanPulse 1.8s ease-in-out infinite;
+  }
+  .img-scan-line::after {
+    content: ''; position: absolute;
+    right: -4px; top: -4px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent);
+  }
+  @keyframes scanPulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+  .match-signals {
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+  .signal-row {
+    display: flex; align-items: center; gap: 0.8rem;
+    background: var(--surface2); border-radius: 8px; padding: 0.5rem 0.75rem;
+  }
+  .signal-icon { font-size: 1rem; }
+  .signal-label { font-size: 0.8rem; color: var(--muted); flex: 1; }
+  .signal-bar-wrap { width: 80px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .signal-bar { height: 100%; border-radius: 3px; }
+
+  .img-match-info h3 { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; margin-bottom: 1rem; }
+  .img-match-info p  { color: var(--muted); font-size: 0.95rem; line-height: 1.7; margin-bottom: 1.2rem; }
+  .signal-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+  .signal-list li {
+    display: flex; align-items: center; gap: 0.75rem;
+    font-size: 0.88rem; color: var(--text);
+  }
+  .signal-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+
+  /* EMPTY */
+  .empty-state { text-align: center; padding: 4rem 2rem; color: var(--muted); }
+  .empty-state p { margin-top: 0.5rem; font-size: 0.9rem; }
+
+  @media (max-width: 768px) {
+    .stats-bar { gap: 1.5rem; }
+    .how-grid { grid-template-columns: 1fr; }
+    .img-match-grid { grid-template-columns: 1fr; }
+    .section { padding: 2rem 1.2rem; }
+    .ai-banner { gap: 1rem; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">🔍 Lost &amp; Found Platform</div>
+  <h1>Reuniting People<br>With Their <span class="highlight">Lost Items</span></h1>
+  <p>Report lost items, log found ones, and let our smart image matching system do the rest.</p>
+  <div class="hero-actions">
+    <a href="{{ url_for('report_lost') }}"  class="btn btn-primary">I Lost Something</a>
+    <a href="{{ url_for('report_found') }}" class="btn btn-secondary">I Found Something</a>
+    <a href="{{ url_for('items') }}"        class="btn btn-ghost">Browse All Items</a>
+  </div>
+
+  <!-- AI Feature banner -->
+  <div class="ai-banner">
+    <div class="ai-banner-title">
+      <span>📷</span> Image Matching Engine
+      <span class="ai-pill">✨ Built-in</span>
+    </div>
+    <div class="ai-feature-list">
+      <div class="ai-feature-item"><span>🎨</span> Color analysis</div>
+      <div class="ai-feature-item"><span>📊</span> Pattern detection</div>
+      <div class="ai-feature-item"><span>💡</span> Brightness matching</div>
+      <div class="ai-feature-item"><span>🆓</span> 100% Free</div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat fade-up">
+    <div class="stat-num">{{ stats.lost_count if stats else '—' }}</div>
+    <div class="stat-label">Items Reported Lost</div>
+  </div>
+  <div class="stat fade-up">
+    <div class="stat-num">{{ stats.found_count if stats else '—' }}</div>
+    <div class="stat-label">Items Found</div>
+  </div>
+  <div class="stat fade-up">
+    <div class="stat-num">{{ stats.match_count if stats else '—' }}</div>
+    <div class="stat-label">Matches Found</div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section class="how-section">
+  <div class="container">
+    <div style="text-align:center;">
+      <h2 style="font-family:var(--font-display);font-size:2rem;font-weight:800;">How It Works</h2>
+      <p style="color:var(--muted);margin-top:0.5rem;">Three steps — photo matching makes it smarter</p>
+    </div>
+    <div class="how-grid">
+      <div class="how-card fade-up">
+        <div class="how-icon orange">📝</div>
+        <h3>Report &amp; Upload</h3>
+        <p>Submit your report with a photo. The more detail, the better the match.</p>
+      </div>
+      <div class="how-card fade-up">
+        <div class="how-icon purple">📷</div>
+        <h3>Image Matching</h3>
+        <p>Our engine scans colors, patterns and visual features across all uploaded photos to find the best matches.</p>
+        <div class="tag">✨ Color · Pattern · Brightness</div>
+      </div>
+      <div class="how-card fade-up">
+        <div class="how-icon green">🎉</div>
+        <h3>Reunite</h3>
+        <p>Review your matches with a confidence score and confirm the one that's yours.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- IMAGE MATCHING EXPLAINER -->
+<section class="img-match-section">
+  <div class="container">
+    <div style="text-align:center;">
+      <div class="ai-pill" style="margin:0 auto 1rem;width:fit-content;">📷 How Image Matching Works</div>
+      <h2 style="font-family:var(--font-display);font-size:2rem;font-weight:800;">Your Photos Do the Work</h2>
+      <p style="color:var(--muted);margin-top:0.5rem;max-width:480px;margin-left:auto;margin-right:auto;">
+        Upload a photo when reporting — we analyse it instantly and compare against every other item's photo to find visual matches.
+      </p>
+    </div>
+    <div class="img-match-grid">
+      <!-- Visual demo -->
+      <div class="img-match-visual">
+        <div class="img-pair">
+          <div class="img-thumb">👜</div>
+          <div class="img-scan-line"></div>
+          <div class="img-thumb">👜</div>
+        </div>
+        <div class="match-signals">
+          <div class="signal-row">
+            <span class="signal-icon">🎨</span>
+            <span class="signal-label">Color distribution</span>
+            <div class="signal-bar-wrap">
+              <div class="signal-bar" style="width:90%;background:linear-gradient(90deg,#a78bfa,#ff5c35);"></div>
+            </div>
+          </div>
+          <div class="signal-row">
+            <span class="signal-icon">🌗</span>
+            <span class="signal-label">Brightness level</span>
+            <div class="signal-bar-wrap">
+              <div class="signal-bar" style="width:100%;background:#a78bfa;"></div>
+            </div>
+          </div>
+          <div class="signal-row">
+            <span class="signal-icon">🖼</span>
+            <span class="signal-label">Shape &amp; orientation</span>
+            <div class="signal-bar-wrap">
+              <div class="signal-bar" style="width:75%;background:#34c95a;"></div>
+            </div>
+          </div>
+          <div class="signal-row">
+            <span class="signal-icon">🎭</span>
+            <span class="signal-label">Dominant colors</span>
+            <div class="signal-bar-wrap">
+              <div class="signal-bar" style="width:85%;background:linear-gradient(90deg,#f59e0b,#ff5c35);"></div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0.75rem;background:rgba(255,92,53,0.08);border:1px solid rgba(255,92,53,0.2);border-radius:8px;">
+            <span style="font-size:0.8rem;font-weight:600;">Match Score</span>
+            <span style="font-family:var(--font-display);font-size:1.2rem;font-weight:800;color:var(--accent);">87%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info -->
+      <div class="img-match-info">
+        <h3>4 Visual Signals<br>Every Photo</h3>
+        <p>When you upload a photo we immediately extract visual fingerprints. When a matching report comes in, we compare fingerprints across all items automatically.</p>
+        <ul class="signal-list">
+          <li>
+            <div class="signal-dot" style="background:#a78bfa;"></div>
+            <div><strong>Color histogram</strong> — full color distribution comparison, up to +20%</div>
+          </li>
+          <li>
+            <div class="signal-dot" style="background:#ff5c35;"></div>
+            <div><strong>Dominant colors</strong> — detects top 3 colors (black, blue, red…), up to +12%</div>
+          </li>
+          <li>
+            <div class="signal-dot" style="background:#f59e0b;"></div>
+            <div><strong>Brightness</strong> — dark / medium / bright match, up to +5%</div>
+          </li>
+          <li>
+            <div class="signal-dot" style="background:#34c95a;"></div>
+            <div><strong>Orientation</strong> — portrait / landscape / square, up to +3%</div>
+          </li>
+        </ul>
+        <div style="margin-top:1.5rem;">
+          <a href="{{ url_for('report_lost') }}" class="btn btn-primary" style="margin-right:0.6rem;">Try it — Report Lost</a>
+          <a href="{{ url_for('matches') }}" class="btn btn-ghost">See Matches →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RECENT ITEMS -->
+<section class="section container">
+  <div class="section-title">
+    <h2>Recent Reports</h2>
+    <a href="{{ url_for('items') }}">View all →</a>
+  </div>
+  {% if recent_items %}
+    <div class="grid-3">
+      {% for item in recent_items %}
+      <a href="{{ url_for('items') }}" class="item-card fade-up">
+        <div class="item-card-img">
+          {% if item.image %}
+            <img src="{{ url_for('static', filename='uploads/' + item.image) }}"
+                 alt="{{ item.name }}" style="width:100%;height:100%;object-fit:cover;">
+            <div class="img-match-badge">📷 Image analysed</div>
+          {% else %}
+            📦
+          {% endif %}
+        </div>
+        <div class="item-card-body">
+          <div class="item-card-meta">
+            <span class="badge badge-{{ item.type }}">{{ item.type }}</span>
+            <span style="font-size:0.75rem;color:var(--muted);">{{ item.date if item.date else '' }}</span>
+          </div>
+          <div class="item-card-title">{{ item.name }}</div>
+          <div class="item-card-desc">{{ item.description }}</div>
+          <div class="item-card-footer">
+            📍 {{ item.location if item.location else 'Location not specified' }}
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div style="font-size:3rem;">📭</div>
+      <p>No items reported yet. Be the first!</p>
+    </div>
+  {% endif %}
+</section>
+
+{% endblock %}

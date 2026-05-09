@@ -1,0 +1,588 @@
+{% extends "base.html" %}
+{% block title %}Browse Items — LostLink{% endblock %}
+
+{% block head %}
+<style>
+  .browse-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: calc(100vh - 65px);
+  }
+
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 2rem 1.5rem;
+    background: var(--surface);
+    position: sticky;
+    top: 65px;
+    height: calc(100vh - 65px);
+    overflow-y: auto;
+  }
+  .sidebar h3 {
+    font-family: var(--font-display);
+    font-size: 0.75rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--muted); margin-bottom: 0.8rem;
+  }
+  .filter-group { margin-bottom: 2rem; }
+
+  .filter-btn {
+    width: 100%; text-align: left; background: transparent;
+    border: 1px solid transparent; color: var(--muted);
+    padding: 0.5rem 0.75rem; border-radius: 8px;
+    font-family: var(--font-body); font-size: 0.9rem;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 0.5rem;
+    margin-bottom: 0.2rem;
+  }
+  .filter-btn:hover { background: var(--surface2); color: var(--text); }
+  .filter-btn.active {
+    background: rgba(255,92,53,0.12);
+    border-color: rgba(255,92,53,0.3);
+    color: var(--accent); font-weight: 600;
+  }
+
+  .browse-main { padding: 2rem; }
+  .browse-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1rem; gap: 1rem; flex-wrap: wrap;
+  }
+  .search-bar {
+    display: flex; align-items: center;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 0 1rem; gap: 0.5rem;
+    flex: 1; max-width: 400px; transition: border-color 0.2s;
+  }
+  .search-bar:focus-within { border-color: var(--accent); }
+  .search-bar input {
+    background: transparent; border: none; outline: none;
+    color: var(--text); font-family: var(--font-body);
+    font-size: 0.9rem; padding: 0.7rem 0; width: 100%;
+  }
+  .search-bar input::placeholder { color: var(--muted); }
+  .result-count { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+
+  .active-filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; min-height: 1.4rem; }
+  .filter-tag {
+    background: rgba(255,92,53,0.12); border: 1px solid rgba(255,92,53,0.3);
+    color: var(--accent); font-size: 0.75rem;
+    padding: 0.2rem 0.5rem 0.2rem 0.7rem;
+    border-radius: 20px; display: flex; align-items: center; gap: 0.3rem;
+  }
+  .filter-tag button { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 1rem; padding: 0; line-height: 1; }
+
+  .items-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1.2rem;
+  }
+  .item-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden; transition: all 0.25s;
+    cursor: pointer; color: var(--text); text-decoration: none; display: block;
+  }
+  .item-card:hover {
+    border-color: rgba(255,92,53,0.35);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 30px rgba(255,92,53,0.1);
+  }
+  .item-img {
+    width: 100%; height: 160px; background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem; overflow: hidden; position: relative;
+  }
+  .item-img img { width: 100%; height: 100%; object-fit: cover; }
+  .item-body { padding: 1.1rem; }
+  .item-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.6rem; }
+  .item-name { font-family: var(--font-display); font-size: 1rem; font-weight: 700; }
+  .item-desc { font-size: 0.82rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 0.8rem; }
+  .item-meta { display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 0.8rem; }
+
+  .empty-state { grid-column: 1/-1; text-align: center; padding: 5rem 2rem; }
+  .empty-state .icon { font-size: 4rem; margin-bottom: 1rem; }
+  .empty-state h3 { font-family: var(--font-display); font-size: 1.4rem; margin-bottom: 0.5rem; }
+  .empty-state p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+  .no-results { grid-column: 1/-1; text-align: center; padding: 4rem 2rem; display: none; }
+  .no-results .icon { font-size: 3rem; margin-bottom: 1rem; }
+  .no-results p { color: var(--muted); }
+
+  /* ─── MODAL OVERLAY ─────────────────────────── */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .modal-backdrop.open { opacity: 1; pointer-events: all; }
+
+  .modal-sheet {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 501;
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    border-top: 1px solid var(--border);
+    max-height: 92vh;
+    overflow-y: auto;
+    transform: translateY(100%);
+    transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+    padding-bottom: env(safe-area-inset-bottom, 1rem);
+  }
+  .modal-sheet.open { transform: translateY(0); }
+
+  .modal-drag-handle {
+    width: 40px; height: 4px; border-radius: 2px;
+    background: var(--border); margin: 0.9rem auto 0; cursor: grab;
+  }
+
+  .modal-inner { padding: 1.5rem 2rem 2rem; max-width: 860px; margin: 0 auto; }
+
+  .modal-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 1.5rem; gap: 1rem;
+  }
+  .modal-close {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--muted); font-size: 1.1rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; flex-shrink: 0;
+  }
+  .modal-close:hover { border-color: var(--danger); color: var(--danger); }
+
+  .modal-body { display: grid; grid-template-columns: 300px 1fr; gap: 2rem; }
+
+  .modal-image {
+    width: 100%; aspect-ratio: 1/1; border-radius: 16px;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 4rem; overflow: hidden; flex-shrink: 0;
+  }
+  .modal-image img { width: 100%; height: 100%; object-fit: cover; }
+
+  .modal-details { display: flex; flex-direction: column; gap: 1rem; }
+
+  .detail-title {
+    font-family: var(--font-display); font-size: 1.6rem; font-weight: 800;
+    line-height: 1.2; margin-bottom: 0.3rem;
+  }
+  .detail-row {
+    display: flex; align-items: flex-start; gap: 0.75rem;
+    padding: 0.7rem 0; border-bottom: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-label {
+    font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.07em; color: var(--muted); min-width: 90px;
+    padding-top: 1px;
+  }
+  .detail-value { color: var(--text); line-height: 1.6; }
+
+  /* ─── MATCH SUGGESTIONS IN MODAL ───────────── */
+  .modal-matches { margin-top: 2rem; }
+  .modal-matches h3 {
+    font-family: var(--font-display); font-size: 1.1rem; font-weight: 700;
+    margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;
+  }
+  .match-suggestions { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; }
+
+  .match-suggestion-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; cursor: pointer;
+    transition: all 0.2s; text-decoration: none; color: var(--text);
+    display: block;
+  }
+  .match-suggestion-card:hover {
+    border-color: rgba(255,179,71,0.4);
+    box-shadow: 0 4px 20px rgba(255,179,71,0.1);
+  }
+  .match-sug-img {
+    width: 100%; height: 100px; background: var(--surface);
+    display: flex; align-items: center; justify-content: center; font-size: 2rem;
+    overflow: hidden;
+  }
+  .match-sug-img img { width: 100%; height: 100%; object-fit: cover; }
+  .match-sug-body { padding: 0.75rem; }
+  .match-sug-name { font-family: var(--font-display); font-size: 0.88rem; font-weight: 700; margin-bottom: 0.35rem; }
+  .match-sug-score {
+    display: flex; align-items: center; gap: 0.4rem;
+    font-size: 0.75rem; color: var(--accent2);
+  }
+  .score-mini-bar { flex: 1; height: 4px; background: var(--surface); border-radius: 2px; overflow: hidden; }
+  .score-mini-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+  .match-sug-reason { font-size: 0.72rem; color: var(--muted); margin-top: 0.3rem; }
+
+  .no-matches-hint { color: var(--muted); font-size: 0.88rem; padding: 1rem 0; }
+
+  @media (max-width: 768px) {
+    .browse-layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; }
+    .browse-main { padding: 1rem; }
+    .modal-body { grid-template-columns: 1fr; }
+    .modal-image { max-width: 100%; aspect-ratio: 16/9; font-size: 3rem; }
+    .modal-inner { padding: 1rem 1rem 2rem; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ── Pre-compute match data for JS ── #}
+{% set all_items = items %}
+
+<div class="browse-layout">
+  <aside class="sidebar">
+    <div class="filter-group">
+      <h3>Type</h3>
+      <button class="filter-btn type-btn active" data-type="all">🔎 All Items</button>
+      <button class="filter-btn type-btn" data-type="lost">❌ Lost</button>
+      <button class="filter-btn type-btn" data-type="found">✅ Found</button>
+    </div>
+    <div class="filter-group">
+      <h3>Category</h3>
+      <button class="filter-btn cat-btn" data-cat="Electronics">📱 Electronics</button>
+      <button class="filter-btn cat-btn" data-cat="Bag">👜 Bags</button>
+      <button class="filter-btn cat-btn" data-cat="Wallet">👛 Wallets</button>
+      <button class="filter-btn cat-btn" data-cat="Keys">🔑 Keys</button>
+      <button class="filter-btn cat-btn" data-cat="Clothing">👕 Clothing</button>
+      <button class="filter-btn cat-btn" data-cat="Jewelry">💍 Jewelry</button>
+      <button class="filter-btn cat-btn" data-cat="Documents">📄 Documents</button>
+      <button class="filter-btn cat-btn" data-cat="Other">📦 Other</button>
+    </div>
+    <hr style="border-color:var(--border);margin-bottom:1.5rem;">
+    <a href="{{ url_for('report_lost') }}" class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:0.6rem;">+ Report Lost</a>
+    {% if session.user and session.user.role in ['admin','security'] %}
+    <a href="{{ url_for('report_found') }}" class="btn btn-secondary" style="width:100%;justify-content:center;">+ Log Found</a>
+    {% endif %}
+  </aside>
+
+  <div class="browse-main">
+    <div class="browse-topbar">
+      <div class="search-bar">
+        <span style="color:var(--muted);">🔍</span>
+        <input type="text" id="searchInput" placeholder="Search by name, category, location..." oninput="applyFilters()">
+      </div>
+      <span class="result-count" id="resultCount">{{ items|length if items else 0 }} items</span>
+    </div>
+
+    <div class="active-filters" id="activeTags"></div>
+
+    <div class="items-grid" id="itemsGrid">
+      {% if items %}
+        {% for item in items %}
+        <div class="item-card fade-up"
+             data-type="{{ item.type }}"
+             data-category="{{ item.category if item.category else '' }}"
+             data-name="{{ item.name }}"
+             data-location="{{ item.location if item.location else '' }}"
+             data-id="{{ item.id }}-{{ item.type }}"
+             onclick="openModal(this)">
+          <div class="item-img">
+            {% if item.image %}
+              <img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="{{ item.name }}">
+            {% else %}
+              📦
+            {% endif %}
+          </div>
+          <div class="item-body">
+            <div class="item-top">
+              <div class="item-name">{{ item.name }}</div>
+              <span class="badge badge-{{ item.type }}">{{ item.type }}</span>
+            </div>
+            <div class="item-desc">{{ item.description if item.description else 'No description provided.' }}</div>
+            <div class="item-meta">
+              📍 {{ item.location if item.location else 'No location' }}
+              &nbsp;·&nbsp;
+              📅 {{ item.date if item.date else 'No date' }}
+            </div>
+          </div>
+
+          {# Hidden rich data for modal #}
+          <script type="application/json" class="item-data">
+          {
+            "id":          {{ item.id }},
+            "type":        "{{ item.type }}",
+            "name":        {{ item.name | tojson }},
+            "description": {{ (item.description or '') | tojson }},
+            "color":       {{ (item.color or '') | tojson }},
+            "category":    {{ (item.category or '') | tojson }},
+            "location":    {{ (item.location or '') | tojson }},
+            "date":        {{ (item.date or '') | tojson }},
+            "image":       {{ (item.image or '') | tojson }}
+          }
+          </script>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">
+          <div class="icon">📭</div>
+          <h3>No Items Yet</h3>
+          <p>Be the first to report a lost or found item.</p>
+          <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+            <a href="{{ url_for('report_lost') }}" class="btn btn-primary">Report Lost</a>
+            {% if session.user and session.user.role in ['admin','security'] %}
+            <a href="{{ url_for('report_found') }}" class="btn btn-secondary">Log Found</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+      <div class="no-results" id="noResults">
+        <div class="icon">🔍</div>
+        <p>No items match your current filters. Try clearing some filters.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── MODAL ── #}
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeModal()"></div>
+
+<div class="modal-sheet" id="modalSheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-drag-handle"></div>
+  <div class="modal-inner">
+    <div class="modal-header">
+      <div>
+        <div id="modalBadge" style="margin-bottom:0.5rem;"></div>
+        <div class="detail-title" id="modalTitle">—</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="modal-image" id="modalImage">📦</div>
+
+      <div class="modal-details" id="modalDetails">
+        <div class="detail-row"><span class="detail-label">Category</span><span class="detail-value" id="dCategory">—</span></div>
+        <div class="detail-row"><span class="detail-label">Color</span><span class="detail-value" id="dColor">—</span></div>
+        <div class="detail-row"><span class="detail-label">Date</span><span class="detail-value" id="dDate">—</span></div>
+        <div class="detail-row"><span class="detail-label">Location</span><span class="detail-value" id="dLocation">—</span></div>
+        <div class="detail-row"><span class="detail-label">Description</span><span class="detail-value" id="dDesc">—</span></div>
+        {% if session.user and session.user.role in ['admin','security'] %}
+        <div id="deleteRow" style="margin-top:0.5rem;"></div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="modal-matches">
+      <h3>🔗 Potential Matches <span id="matchCount" style="font-size:0.8rem;color:var(--muted);font-weight:400;font-family:var(--font-body);"></span></h3>
+      <div id="matchSuggestions" class="match-suggestions"></div>
+    </div>
+  </div>
+</div>
+
+{# ── ALL ITEM DATA FOR CLIENT-SIDE MATCHING ── #}
+<script>
+const ALL_ITEMS = [
+  {% for item in items %}
+  {
+    id:          {{ item.id }},
+    type:        "{{ item.type }}",
+    name:        {{ item.name | tojson }},
+    description: {{ (item.description or '') | tojson }},
+    color:       {{ (item.color or '') | tojson }},
+    category:    {{ (item.category or '') | tojson }},
+    location:    {{ (item.location or '') | tojson }},
+    date:        {{ (item.date or '') | tojson }},
+    image:       {{ (item.image or '') | tojson }}
+  }{% if not loop.last %},{% endif %}
+  {% endfor %}
+];
+
+const STATIC_URL = "{{ url_for('static', filename='uploads/') }}";
+const IS_SECURITY = {{ 'true' if session.user and session.user.role in ['admin','security'] else 'false' }};
+
+/* ── Server-computed scores — identical to /matches page ── */
+const SERVER_SCORES  = {{ scores  | tojson }};
+const SERVER_REASONS = {{ reasons | tojson }};
+
+function getMatches(item) {
+  const results = [];
+  ALL_ITEMS.forEach(other => {
+    if (other.type === item.type) return;
+    let score, reasonList;
+    if (item.type === 'lost') {
+      score      = ((SERVER_SCORES[item.id]  || {})[other.id]) || 0;
+      reasonList = ((SERVER_REASONS[item.id] || {})[other.id]) || [];
+    } else {
+      score      = ((SERVER_SCORES[other.id]  || {})[item.id]) || 0;
+      reasonList = ((SERVER_REASONS[other.id] || {})[item.id]) || [];
+    }
+    if (score >= 30) results.push({ item: other, score, reasonList });
+  });
+  return results.sort((a, b) => b.score - a.score).slice(0, 6);
+}
+
+/* ── Open modal ── */
+function openModal(cardEl) {
+  const raw = cardEl.querySelector('.item-data');
+  if (!raw) return;
+  const data = JSON.parse(raw.textContent);
+
+  // Badge
+  document.getElementById('modalBadge').innerHTML =
+    `<span class="badge badge-${data.type}">${data.type === 'lost' ? '❌ Lost' : '✅ Found'}</span>`;
+
+  // Title
+  document.getElementById('modalTitle').textContent = data.name;
+
+  // Image
+  const imgEl = document.getElementById('modalImage');
+  if (data.image) {
+    imgEl.innerHTML = `<img src="${STATIC_URL}${data.image}" alt="${data.name}">`;
+  } else {
+    imgEl.innerHTML = '📦';
+  }
+
+  // Fields
+  document.getElementById('dCategory').textContent = data.category || '—';
+  document.getElementById('dColor').textContent     = data.color    || '—';
+  document.getElementById('dDate').textContent      = data.date     || '—';
+  document.getElementById('dLocation').textContent  = data.location || '—';
+  document.getElementById('dDesc').textContent      = data.description || 'No description provided.';
+
+  // Delete button (security/admin only)
+  const deleteRow = document.getElementById('deleteRow');
+  if (deleteRow) {
+    deleteRow.innerHTML = `
+      <form method="POST" action="/delete/${data.type}/${data.id}"
+            onsubmit="return confirm('Delete this item?')"
+            style="margin-top:0.5rem;">
+        <button type="submit" class="btn btn-ghost"
+                style="color:var(--danger);border-color:rgba(255,71,87,0.3);font-size:0.85rem;padding:0.45rem 1rem;">
+          🗑 Delete Item
+        </button>
+      </form>`;
+  }
+
+  // Matches
+  const matches = getMatches(data);
+  const sugEl   = document.getElementById('matchSuggestions');
+  const countEl = document.getElementById('matchCount');
+
+  if (matches.length === 0) {
+    countEl.textContent = '';
+    sugEl.innerHTML = `<p class="no-matches-hint">No close matches found yet. Check back as more items are reported.</p>`;
+  } else {
+    countEl.textContent = `(${matches.length} found)`;
+    sugEl.innerHTML = matches.map(m => {
+      const o = m.item;
+      const thumb = o.image
+        ? `<img src="${STATIC_URL}${o.image}" alt="${o.name}">`
+        : (o.type === 'lost' ? '❌' : '✅');
+      const reasonText = (m.reasonList || []).slice(0, 2).join(' · ') || o.location || '';
+      return `
+        <div class="match-suggestion-card" onclick="switchModal(${o.id}, '${o.type}')">
+          <div class="match-sug-img">${thumb}</div>
+          <div class="match-sug-body">
+            <div class="match-sug-name">${o.name}</div>
+            <div class="match-sug-score">
+              ⚡ ${m.score}%
+              <div class="score-mini-bar"><div class="score-mini-fill" style="width:${m.score}%"></div></div>
+            </div>
+            <div class="match-sug-reason">${reasonText}</div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // Open
+  document.getElementById('modalBackdrop').classList.add('open');
+  document.getElementById('modalSheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modalBackdrop').classList.remove('open');
+  document.getElementById('modalSheet').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function switchModal(id, type) {
+  const card = [...document.querySelectorAll('.item-card')].find(c => {
+    try {
+      const d = JSON.parse(c.querySelector('.item-data').textContent);
+      return d.id === id && d.type === type;
+    } catch { return false; }
+  });
+  if (card) openModal(card);
+}
+
+/* Close on Escape key */
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ── Filter logic ── */
+let activeType = 'all';
+let activeCategory = null;
+
+document.querySelectorAll('.type-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeType = btn.dataset.type;
+    document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyFilters();
+  });
+});
+
+document.querySelectorAll('.cat-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const cat = btn.dataset.cat;
+    if (activeCategory === cat) {
+      activeCategory = null; btn.classList.remove('active');
+    } else {
+      activeCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    applyFilters();
+  });
+});
+
+function applyFilters() {
+  const query = document.getElementById('searchInput').value.toLowerCase().trim();
+  const cards = document.querySelectorAll('#itemsGrid .item-card');
+  let count = 0;
+  cards.forEach(card => {
+    const matchType   = activeType === 'all' || card.dataset.type === activeType;
+    const matchCat    = !activeCategory || card.dataset.category === activeCategory;
+    const matchSearch = !query
+      || card.dataset.name.toLowerCase().includes(query)
+      || card.dataset.location.toLowerCase().includes(query)
+      || card.dataset.category.toLowerCase().includes(query);
+    const show = matchType && matchCat && matchSearch;
+    card.style.display = show ? '' : 'none';
+    if (show) count++;
+  });
+  document.getElementById('resultCount').textContent = count + ' item' + (count !== 1 ? 's' : '');
+  document.getElementById('noResults').style.display = count === 0 ? 'block' : 'none';
+  renderTags();
+}
+
+function renderTags() {
+  const c = document.getElementById('activeTags');
+  c.innerHTML = '';
+  if (activeType !== 'all') {
+    c.appendChild(makeTag(activeType === 'lost' ? '❌ Lost' : '✅ Found', () => {
+      activeType = 'all';
+      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+      document.querySelector('.type-btn[data-type="all"]').classList.add('active');
+      applyFilters();
+    }));
+  }
+  if (activeCategory) {
+    c.appendChild(makeTag('📂 ' + activeCategory, () => {
+      activeCategory = null;
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      applyFilters();
+    }));
+  }
+}
+
+function makeTag(text, onRemove) {
+  const tag = document.createElement('span');
+  tag.className = 'filter-tag';
+  tag.innerHTML = text + ' <button title="Clear">×</button>';
+  tag.querySelector('button').addEventListener('click', onRemove);
+  return tag;
+}
+</script>
+{% endblock %}
